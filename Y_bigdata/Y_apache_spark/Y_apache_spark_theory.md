@@ -73,6 +73,97 @@
                                        "Spark.sql.shuffle.partitions" this SPARK config can be used to 
                                        set number of SHUFFLE partitions (default is 200)
 
+# SPARK s Mental model for parallelism :
+
+	-- APPLICATION :
+		|-- JOB : Number of Spark jobs is equal to the number of actions in the application and
+		|         each Spark job should have at least one Stage.
+		|
+		|-- STAGES : 1) Each Wide Transformation results in a separate Number of Stages
+		|            2) A stage in a job will complete first only then next stage gets triggered
+		|               They dont work in parallel inside one JOB
+		|
+		|-- TASKS : 1) Tasks Can work in parallel on multiple VCPUs
+
+	- Suppose I have 1 GB of data file which needs processing 
+	- Suppose That 1 GB of file is seperated into 10 logical partitions of 100 mb (In reality partitions wouldnt be so evenly distributed)
+	- Each partition will be assigned a TASK 
+	- In sparks archittechture of Driver program(Master) and executor program(slave) , 
+	  Each executor node might have more than one core attached to it .
+	  So Each core takes up a Task assigned to its single partition 
+
+	  In summary number of parllelism = MIN {[(Number of executor nodes) * (Cores per each executor node)] , [Number_of_partitions read into memory]}
+
+
+
+	  Note : A task is work on a partition, a stage is a group of tasks untill Wide transformation detected , and a job is the complete execution triggered by an action.
+
+
+	  Example : 
+				from pyspark.sql import SparkSession
+				from pyspark.sql.functions import col, sum
+
+				spark = (
+							SparkSession.builder
+							.master("local[4]")
+							.appName("UnderstandingSparkStages")
+							.getOrCreate()
+						)
+				data = [
+							("IT", 100),
+							("HR", 200),
+							("IT", 300),
+							("Finance", 400),
+							("HR", 500),
+							("IT", 600),
+							("Finance", 700),
+							("HR", 800)
+						]
+
+				df_table = spark.createDataFrame( data, ["department", "salary"])
+				df = df_table.repartition(4)   -->> Stage 0
+				df0 = df.filter(col("salary") > 200)
+				df1 = df0.groupBy("department").sum("salary") -->> Stage 1
+				df2 = df1.repartition(4)
+				df3 = df2.groupBy("department").count()
+				df3.show()
+
+
+				- APPLICATION JOBS STAGES TSKS for above code :
+					APPLICATION
+					│
+					└── JOB 1 (Triggered by df3.show())
+						│
+						├── STAGE 0
+						│   ├── Read DataFrame
+						│   ├── repartition(4)       [Shuffle]
+						│   └── Tasks: 1 initial task + 4 shuffle map tasks*
+						│
+						├── STAGE 1
+						│   ├── filter(salary > 200)
+						│   ├── groupBy(department).sum(salary)
+						│   ├── Partial Aggregation  -->> All the aggregate results local to that partition is processed and kept ready
+						│   ├── Shuffle Write  -->> Writes Shuffle data into local disks of nodes in most cases
+						│   └── Tasks: 4
+						│
+						├── STAGE 2
+						│   ├── Shuffle Read  -->> Read shuffle data generated in previous stage from Local disk + Data over network (serialized and deserialized)
+						│   ├── Final Aggregation
+						│   ├── repartition(4)        [Shuffle]
+						│   └── Tasks: 4
+						│
+						├── STAGE 3
+						│   ├── Shuffle Read
+						│   ├── groupBy(department).count()
+						│   ├── Partial Aggregation
+						│   ├── Shuffle Write
+						│   └── Tasks: 4
+						│
+						└── STAGE 4
+							├── Shuffle Read
+							├── Final Aggregation
+							├── show()
+							└── Tasks: 200 (default shuffle partitions)
 
 # JOIN Startegies :
 
@@ -90,7 +181,20 @@
    ⚖️ Data Balance | Not evenly distributed                     | Evenly distributed across partitions
    🚀 Performance | Faster (no shuffle)                        | Slower (shuffles all data)
    🧠 Use Case    | Before writing to avoid small files        | For parallelism or after filtering
-   📈 Example     | df.coalesce(4)                             | df.repartition(8)
+   📈 Example     | df.coalesce(4)                             | df.repartition(8,df[colA])
+
+	NOTE : 	As repartition can take column on which the patition has to be done , it does shuffle read and write of data across nodes .
+			Coalesce doesnt support column values based partition , hence doesnt shuffle . Just does the local reduction .
+
+	NOTE 2 : 	Dont confuse SHUFFLE with DATA TRANSFER between nodes .
+	
+				SHUFFLE =	Reorganizing/redistributing records across partitions according to a new partitioning requirement. 
+							Sometimes this requires data to be transferred across nodes through the network.
+
+				DATA TRANSFER =	Moving data from one node to another so that the receiving node can access or process it. 
+								It does not necessarily involve reorganizing(SHUFFLE) records into a new partitioning arrangement.
+								Data transfer does serialization to data before leaving a node and does deserialization aftre reaching the node .
+
 
 
 
@@ -223,15 +327,7 @@ Spark scheduler :
   |-- Dynamic allocation
 
 
--- APPLICATION :
-   |-- JOB : Number of Spark jobs is equal to the number of actions in the application and
-   |         each Spark job should have at least one Stage.
-   |
-   |-- STAGES : 1) Each Wide Transformation results in a separate Number of Stages
-   |            2) A stage in a job will complete first only then next stage gets triggered
-   |               They dont work in parallel inside one JOB
-   |
-   |-- TASKS : 1) Tasks Can work in parallel on multiple VCPUs
+
 
 DAG Operations :
 Exchange, BatchScan, Scan, WholeStageCodegen
