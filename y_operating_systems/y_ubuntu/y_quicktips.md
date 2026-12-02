@@ -1,5 +1,5 @@
 ## RANDOM STUFF :
-    0)  Check thje version of ubuntu you are using :
+    0)  Check the version of ubuntu you are using :
         >lsb_release -a         (Confirm its authenticity later )
 
     1)  Check which UBUNTU DESKTOP are you using :
@@ -26,7 +26,8 @@
         > sudo apt purge <package_name>         # This will remove any pre existing config files 
         > sudo apt autoremove                   # This will remove any unused dependent libraries that were auto installed
 
-
+## Vulnerabilities fix and checks :
+    
 ## Get file or folder sizes 
     
     Use "du" command which is short for (disk usage)
@@ -51,7 +52,7 @@
     The first set of commands where explicit mentioning of which shell interpreters to use will create new SHELL SESSIONS
     Where variables and functions defined in one SHELL SESSION will not be known to PARENT SHELL SESSION or others
 
-    Where as in the second set , the main SHELL SESSION where the cmd is beind run from , will stay as the SESSION
+    Where as in the second set , the main SHELL SESSION where the cmd is being run from , will stay as the SESSION
     for running the cmds that are inside the my_shell_file.sh
 
 
@@ -110,5 +111,24 @@
                 Make file runnable 
 
 
+## SHELL Operators :
 
+    |   :   Output of one command goes into another .
+            > ls -l | grep ".txt"
+
+    ||  :   If first command fails only then run second command
+            > mkdir /root/test || echo "Failed to create folder!"
+
+    &   :   Run this command in background
+            > python3 server.py &
+
+    &&  :   Run the second command only when first command succeeds
+            > sudo apt update && sudo apt upgrade
+
+    $   :   Give value of the variable
+            > echo $name
+
+    $$  :   Give the current sessions process ids 
+            > echo $$
+            Output: 12345  (your current shell's PID)
         

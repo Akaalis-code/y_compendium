@@ -1,3 +1,28 @@
+# Environment Setup for HANDS ON :
+        PWD as of now : 
+            /Documents/y_claude_code_folder/y_spark_related/y_env_for_struct_stream
+            > cd ~/Documents/y_claude_code_folder/y_spark_related/y_env_for_struct_stream
+
+        1) Create VENV to has libraries installed :
+                > python3 -m venv y_env_for_struct_stream
+
+        2) Activate the venv for installing required libs :
+                > source ./y_env_for_struct_stream/bin/activate
+
+        3) Install Pyspark library :
+                > pip install pyspark
+        
+        4) Setting up IDE (development env) to work in VS code :
+
+                4.1) ipykernel -->> this acts as intermediate between IDE s like {Jupyter VScode} and {system python or venv python}
+                        > pip install ipykernel
+
+                4.2) You have two ways from here, chose any one of the below  : (Subject to review and corrections)
+                        4.2.1) Run jupyter notebook from your venv and give its local server in selecting kernel 
+                                > pip install jupyter
+                                > jupyter notebook     # get local server link from here 
+                        4.2.2) Run the Venv from the terminal and just select that venv in kernel selection 
+
 # Structured streaming :
 
     Problem statement :-
@@ -10,6 +35,17 @@
         STRUCTURED STREAMING(Uses dataframe and datasets API s) is advanced version of SPARK STREAMING(Dstream API)
         STRUCTURED STREAMING has been added with many advanced features compared to SPARK STREAMING
         Those details we will see below
+
+
+
+
+ Problem                         | Solution
+---------------------------------|---------------------------
+Answers change over time         | output modes
+"Now" has to be defined          | triggers
+Data arrives out of order        | event time + watermarks
+Incremental updates need memory  | state + state store
+Crashes must not lose/duplicate  | checkpointing
 
 
 

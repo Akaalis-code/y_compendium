@@ -1,11 +1,37 @@
 ---------------------------------- Check later -- start ------------------------------------------
 
-LLM
-RAG
-AGENTS
-MCP - MODEL CONTEXT PROTOCOL
-Agent 2 Agent 
-DAG - subject to correction
+LLM :
+RAG :
+    TYPES :
+        1) Corrective RAG
+        2) SELF RAG
+        3) AGENTIC RAG 
+
+    RAG CHUNKING TYPES :
+        1)  FixedSize chunking          = Breaks at every N number of chars
+        2)  RecursiveCharacter Chunking = Recursively drills down until the pieces fit your size 
+                                          limit without breaking a sentence or paragraph apart.
+        3)  Semantic Chunking           = Break happens based on meaning 
+        4)  Hierarchical or 
+            parent-child or 
+            Big-small chunking          = Data will be chunked in small to big possible lengths
+
+    Embedding Models : 
+AI WORKFLOWS :
+AGENTS :
+MCP - MODEL CONTEXT PROTOCOL :
+Agent 2 Agent :
+DAG - subject to correction :
+
+
+
+
+
+
+
+
+
+
 
 ---------------------------------- check later -- end ----------------------------------------------
 

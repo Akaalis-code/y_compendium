@@ -1,3 +1,7 @@
+# Flow chart of Recursive CTE :
+  <img src="./y_recursive_cte_flowchart.svg" alt="recursive cte flow chart" width="1000"/>
+
+
 -------------- Complex way -- start ---------------------------------------
 
 --------------------------------- Mysql
@@ -39,6 +43,8 @@ SELECT * FROM temp_name;
 
 
 ----- Mysql
+Note : Recursive CTE s cannot contain WINDOW functions and aggregate functions
+
 with recursive temp_name as
 (
   select 1 as col_a

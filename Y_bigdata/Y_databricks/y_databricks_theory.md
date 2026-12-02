@@ -29,6 +29,86 @@
 	Databricks champions (or) Databricks partner program -->> (need to look into this) 
 		https://credentials.databricks.com/group/231242
 
+# Databricks Hierarchy and Overview of (Accounts , Region , Metastore , Catalog , workspace) : 
+	-	To understand (what is inside what) in Databricks, separate it into two layers:
+			- Execution & Compute (Workspaces): 
+			- Data Governance (Unity Catalog): 
+
+			Databricks ACCOUNT (Region wise : Its global level)
+			│
+			├── Account Administration
+			│   ├── Users
+			│   ├── Groups
+			│   ├── Service Principals
+			│   ├── SSO / SCIM
+			│   ├── Billing / Usage
+			│   └── Account-level policies
+			│
+			├── WORKSPACES (Region wise : Under one region Any number of workspaces can be created , Usually they will be like DEV , QA , PROD under one region )
+			│   │
+			│   ├── Workspace A
+			│   │   │
+			│   │   ├── Compute
+			│   │   │   ├── All-purpose / interactive compute
+			│   │   │   ├── Job compute
+			│   │   │   ├── Serverless compute
+			│   │   │   └── SQL Warehouses
+			│   │   │
+			│   │   ├── Jobs & Workflows
+			│   │   ├── Lakeflow Pipelines
+			│   │   ├── Notebooks
+			│   │   ├── Git Folders
+			│   │   ├── Workspace Files
+			│   │   ├── MLflow Experiments
+			│   │   ├── Databricks Apps
+			│   │   ├── Dashboards
+			│   │   ├── Queries
+			│   │   ├── Alerts
+			│   │   └── Genie Spaces
+			│   │
+			│   └── Workspace B
+			│       └── ...
+			│
+			└── UNITY CATALOG
+				│
+				├── METASTORE
+				│   │
+				│   ├── CATALOG
+				│   │   │
+				│   │   ├── SCHEMA
+				│   │   │   ├── Tables
+				│   │   │   │   ├── Managed Tables
+				│   │   │   │   ├── External Tables
+				│   │   │   │   ├── Foreign Tables
+				│   │   │   │   └── Streaming Tables
+				│   │   │   │
+				│   │   │   ├── Views
+				│   │   │   ├── Materialized Views
+				│   │   │   ├── Volumes
+				│   │   │   ├── Functions / UDFs
+				│   │   │   ├── Models
+				│   │   │   ├── Model Services
+				│   │   │   ├── MCP Services
+				│   │   │   └── AI Search Indexes
+				│   │   │
+				│   │   └── SCHEMA
+				│   │       └── ...
+				│   │
+				│   ├── Storage Credentials
+				│   ├── External Locations
+				│   ├── Connections
+				│   ├── Shares
+				│   ├── Recipients
+				│   ├── Providers
+				│   └── Other metastore-level securables
+				│
+				└── Governance
+					├── Permissions / Grants
+					├── Tags
+					├── Lineage
+					└── Auditing
+
+
 # CONNECTION of DATABRICKS WORKSPACE to ADLS GEN2 :
 	WAY 1 :
 		- Using DBFS .
@@ -39,8 +119,19 @@
 								mount_point = "/mnt/<mount-name>",
 								extra_configs = configs
 							)
+		
+		- Accessing Data from that mount :
+			a. Pyspark :
+				> df = spark.read.format("delta").load("/mnt/<mount-name>/path/to/data")
+			b. SQL through mount points :
+				> SELECT * FROM delta.`/mnt/<mount-name>/path/to/data` LIMIT 10;
+			c. By creating a Table from mount points :
+				> CREATE TABLE my_catalog.my_schema.sales_data
+				  USING DELTA
+				  LOCATION '/mnt/<mount-name>/path/to/data';
+				> SELECT * FROM my_catalog.my_schema.sales_data;
 	
-	WAY 2:
+	WAY 2 :
 		- you can use SPARK config method to set whatever config you want to get authenticated 
 		- example :
 			spark.conf.set("...","...")
@@ -49,15 +140,132 @@
 		- or in your program alone you can set it (more safe)
 
 # Authentication types to connect to cloud OBJECT storage :
-	- ACCESS KEYS :
-		spark.conf.set(
-						"fs.azure.account.key.<storage-account>.dfs.core.windows.net",
-						"<storage-account-access-key>"
-						)
-	- Shared Access Signature (SAS) :
-	- Service principle
+
+	Accessing Azure Data Lake Storage Gen2 (ADLS Gen2) from Databricks uses the ABFSS driver 
+	(abfss://<container>@<storage-account>.dfs.core.windows.net/<path>).
+
+	## Ways to access the ADLS from databricks :
+
+		1) Mounting ADLS to DBFS (Legacy / Deprecated) :
+
+				configs = 	{
+								"fs.azure.account.auth.type": "OAuth",
+								"fs.azure.account.oauth.provider.type": "org.apache.hadoop.fs.azureblob.OAuthProvider",
+								"fs.azure.account.oauth2.client.id": client_id,
+								"fs.azure.account.oauth2.client.secret": client_secret,
+								"fs.azure.account.oauth2.client.endpoint": f"https://login.microsoftonline.com/{tenant_id}/oauth2/token"
+							}
+				dbutils.fs.mount(
+									source = f"abfss://{container_name}@{storage_account}.dfs.core.windows.net/",
+									mount_point = "/mnt/adls_data",
+									extra_configs = configs
+								)
+				df = spark.read.parquet("/mnt/adls_data/raw/")
 
 
+		2) ACCESS KEYS / ACCOUNT KEYS:
+
+				storage_account = "mystorageaccount"
+				account_key 	= dbutils.secrets.get(scope="my-scope", key="storage-key")
+				spark.conf.set	(
+									f"fs.azure.account.key.{storage_account}.dfs.core.windows.net",
+									account_key
+								)
+				df = spark.read.csv(f"abfss://my-container@{storage_account}.dfs.core.windows.net/sales.csv")
+
+		3) Shared Access Signature (SAS) :
+
+				storage_account = "mystorageaccount"
+				container_name 	= "my-container"
+				sas_token 		= dbutils.secrets.get(scope="my-scope", key="adls-sas-token")
+				spark.conf.set(f"fs.azure.account.auth.type.{storage_account}.dfs.core.windows.net", "SAS")
+				spark.conf.set(f"fs.azure.account.sas.token.provider.type.{storage_account}.dfs.core.windows.net", 
+								"org.apache.hadoop.fs.azureblob.sas.FixedSASTokenProvider"
+								)
+				spark.conf.set(f"fs.azure.sas.fixed.token.{storage_account}.dfs.core.windows.net", sas_token)
+				df = spark.read.json(f"abfss://{container_name}@{storage_account}.dfs.core.windows.net/logs/")
+
+		4) Service Principle :
+
+				storage_account = "mystorageaccount"
+				container_name 	= "my-container"
+				client_id 		= dbutils.secrets.get(scope="my-scope", key="sp-client-id")
+				client_secret 	= dbutils.secrets.get(scope="my-scope", key="sp-client-secret")
+				tenant_id 		= dbutils.secrets.get(scope="my-scope", key="sp-tenant-id")
+				spark.conf.set(f"fs.azure.account.auth.type.{storage_account}.dfs.core.windows.net", "OAuth")
+				spark.conf.set(f"fs.azure.account.oauth.provider.type.{storage_account}.dfs.core.windows.net",
+								 "org.apache.hadoop.fs.azureblob.OAuthProvider"
+								)
+				spark.conf.set(f"fs.azure.account.oauth2.client.id.{storage_account}.dfs.core.windows.net", client_id)
+				spark.conf.set(f"fs.azure.account.oauth2.client.secret.{storage_account}.dfs.core.windows.net", client_secret)
+				spark.conf.set(f"fs.azure.account.oauth2.client.endpoint.{storage_account}.dfs.core.windows.net",
+								 f"https://login.microsoftonline.com/{tenant_id}/oauth2/token"
+								 )
+				df = spark.read.parquet(f"abfss://{container_name}@{storage_account}.dfs.core.windows.net/path/to/data")
+
+		5) Unity Catalog (Modern Best Practice) :
+
+				Unity Catalog eliminates the need to manage storage keys, service principals, or secret scopes inside notebook code. 
+				Access is governed via Azure Managed Identity.
+
+				+-----------------------------------------------------------------------------------+
+				| 1. Azure Access Connector (Azure Level)                                           |
+				|    Managed Identity with 'Storage Blob Data Contributor' role on ADLS             |
+				+-----------------------------------------------------------------------------------+
+														│
+														▼
+				+-----------------------------------------------------------------------------------+
+				| 2. Storage Credential (Databricks UC Level)                                       |
+				|    Wraps the Azure Access Connector's Resource ID (Zero secrets stored in code)   |
+				+-----------------------------------------------------------------------------------+
+														│
+														▼
+				+-----------------------------------------------------------------------------------+
+				| 3. External Location (Databricks UC Level)                                        |
+				|    Combines a Storage Credential with an ABFSS URL path                           |
+				+-----------------------------------------------------------------------------------+
+														│
+														▼
+				+-----------------------------------------------------------------------------------+
+				| 4. Catalogs, Schemas, Tables & Volumes (Data Access Level)                        |
+				|    Users query data via standard SQL grants (e.g., GRANT SELECT ON TABLE...)      |
+				+-----------------------------------------------------------------------------------+
+
+				-For Setting up the credentials :
+					1) copy the Resource ID of the unity catalog Access Connector (found in its Overview tab).
+					2) Assign "Storage Blob Data Contributor" to unity catalog Access Connector in ADLS -> IAM section
+					3) Create the Storage Credential :
+
+							CREATE STORAGE CREDENTIAL <azure_adls_credential_name_your_wish>
+							AZURE_MANAGED_IDENTITY (
+														RESOURCE_ID = '<That you copied in step 1>'
+													)
+							COMMENT 'Keyless authentication for ADLS Gen2 via Azure Access Connector';
+
+					4) Create Storage Location :
+
+							CREATE EXTERNAL LOCATION adls_sales_data
+							URL 'abfss://sales-container@mystorageaccount.dfs.core.windows.net/raw/'
+							WITH (STORAGE CREDENTIAL <azure_adls_credential_name_your_wish that you have in step 3>)
+							COMMENT 'External location for raw sales data in ADLS';
+
+					5) GRANT Access to users and groups :
+
+							GRANT READ FILES, WRITE FILES ON EXTERNAL LOCATION adls_sales_data TO `data_engineers`;
+
+
+				-For Reading after the access is set :
+					1) Read directly using ABFSS path governed by Unity Catalog :
+					
+							SELECT * FROM delta.`abfss://my-container@mystorageaccount.dfs.core.windows.net/data/sales`;
+
+					2) Or create a Managed/External Volume
+
+							CREATE EXTERNAL VOLUME my_catalog.my_schema.sales_volume
+							LOCATION 'abfss://my-container@mystorageaccount.dfs.core.windows.net/data/sales';
+
+							-- Read from Volume path
+							SELECT * FROM csv.`/Volumes/my_catalog/my_schema/sales_volume/raw_sales.csv`;
 
 # Architecture elements of AZURE DATA BRICKS :
 	Contol plane :
@@ -127,7 +335,41 @@
 
 
 # DELTA LIVE TABLES :
-	Its a framework that works as a ready made solution for most of the ETL related 
+	Its a framework that works as a ready made solution for most of the ETL related work .
+	DLT WORKS with three types of datasets :
+		STREAMING LIVE TABLE
+		LIVE TABLE  or  Materialized Views 
+		TEMPORARY LIVE VIEW
+
+	DLT Notebook can only be run using "JOB COMPUTE"
+
+
+	@dlt.table()	-->>	for Streaming Live Tables and Materializs views
+	@dlt.view()		-->>	For Views 
+
+
+	DLT PRODUCT EDITION : This will come during creation of DLT pipeline .
+		CORE	: Create or Read data sets , can do aggregations . Cannot do CDC and Data quality 
+		PRO		: Can do CDC along with CORE functionalities , Cannot do Data quality
+		ADVANCED: "CORE" + "PRO" + "DATA QUALITY"
+
+
+	PIPELINE MODE :
+		Triggered : Manually or schedule wise trigger once .
+
+					QUESTION1	-->>	If one of the DLT assets is STREAMING table and streaming is of continuous in nature
+										How does it handle this "TRIGGER MODE".
+					ANSWER1		-->>	When the pipeline is next triggered , the STREAMING DATA ASSET will
+										only send NEW data that has come from previous trigger , to further
+										steps , Thus staying true to its streaming nature .
+					
+					Materializs views and VIEWS will be read in full everytime  
+		Continuous:
+
+	If you delete a DLT pipeline , All the Dataassets that were created will also be deleted .
+
+	SCD 1 and SCD 2 syntax :
+		dlt.apply_changes(target = "target_table_name" , Source = "source name" , keys = ["join cols"] , )
 	
 # DELTA SHARING :
 	Used to share Data between either DATABRICKS to DATABRICKS or DATABRICKS to OUTSIDE WORLD
@@ -174,8 +416,6 @@
 	Delta LIVE table
 	Streaming live table
 
-
-
 # DBFS : Databricks File System
    
 	 1) Its a LOGICAL WRAPPER around the cloud object storage from where your databricks is hosted.
@@ -207,12 +447,6 @@
 				Shared Access Signatures (SAS)
 				Shared Key Authorization (Account Keys)
 				Managed Identities
-
-
-
-
-
-
 
 # DATABRICKS SECRETS :
 		There are two types of secret scopes:
@@ -247,9 +481,6 @@
 		
 		FINAL USAGE : 
 			dbutils.secrets.get(scope="<scope-name>", key="<secret-key>")
-
-
-
 
 # DATABRICKS CLI :
 
@@ -295,10 +526,6 @@
 	Delete a secret					| No				| No					| Yes					| Yes
 
 
-
-
-
-
 # DATABRICKS SPARK UI :
 
 		To access the UI navigate to COMPUTE -->> your cluster -->> On top pane you will have the options .
@@ -307,45 +534,57 @@
 			SPARK UI 
 			Spark compute UI - Master
 
+# DATABRICKS ASSET BUNDLES :
+	It is used to deploy the DATABRICKS resources from one workspace or environment into another workspace or env .
+	The information will be held in YAML files 
+
+	CMD LINE :
+		> databricks bundle deploy -t "qa"
+		> databricks bundle init
+
+# CDC and CDF :
+	CDC - Change Data Capture is industry term used to indicate tracking row level changes in a table
+	CDF - Change Data Feed is a Data bricks functionality to implement CDC .
+
+	CDF is useful when only small fraction of data is changed in each batch
+	table_changes ( table_name, start_time [, end_time ] )
+
+	If you run above method using select , it returns below cols along with tables cols
+
+	_change_type STRING NOT NULL
+	Specifies the change: delete, insert, update_preimage, or update_postimage
+
+	_commit_version BIGINT NOT NULL
+	Specifies the commit version of the table associated with the change.
+
+	_commit_timestamp TIMESTAMP NOT NULL
+
+	CREATE TABLE myschema.t(c1 INT, c2 STRING) TBLPROPERTIES(delta.enableChangeDataFeed=true);
+	(spark.readStream
+	.option("readChangeFeed", "true")
+	.table("myDeltaTable")
+	)
+
+	-- providing only the startingVersion/timestamp
+	SELECT * FROM table_changes('tableName', 0)
+
+	-- database/schema names inside the string for table name, with backticks for escaping dots and special characters
+	SELECT * FROM table_changes('dbName.`dotted.tableName`', '2021-04-21 06:45:46' , '2021-05-21 12:00:00')
+
+	spark.read \
+	.option("readChangeFeed", "true") \
+	.option("startingVersion", 0) \
+	.option("endingVersion", 10) \
+	.table("myDeltaTable")
 
 
-# DELTA LIVE TABLES (DLT) :
+	spark.read \
+	.option("readChangeFeed", "true") \
+	.option("startingTimestamp", '2021-04-21 05:45:46') \
+	.option("endingTimestamp", '2021-05-21 12:00:00') \
+	.table("myDeltaTable")
 
-	DLT WORKS with three types of datasets :
-		Streaming tables (PERMANANT or TEMPORARY)
-		Materialized views
-		Views
-
-	DLT Notebook can only be run using "JOB COMPUTE"
-
-
-	@dlt.table()	-->>	for Streaming and Materializs views
-	@dlt.view()		-->>	For Views 
-
-
-	DLT PRODUCT EDITION : This will come during creation of DLT pipeline .
-		CORE	: Create or Read data sets , can do aggregations . Cannot do CDC and Data quality 
-		PRO		: Can do CDC along with CORE functionalities , Cannot do Data quality
-		ADVANCED: "CORE" + "PRO" + "DATA QUALITY"
-
-
-	PIPELINE MODE :
-		Triggered : Manually or schedule wise trigger once .
-
-					QUESTION1	-->>	If one of the DLT assets is STREAMING table and streaming is of continuous in nature
-										How does it handle this "TRIGGER MODE".
-					ANSWER1		-->>	When the pipeline is next triggered , the STREAMING DATA ASSET will
-										only send NEW data that has come from previous trigger , to further
-										steps , Thus staying true to its streaming nature .
-					
-					Materializs views and VIEWS will be read in full everytime  
-		Continuous:
-
-	If you delete a DLT pipeline , All the Dataassets that were created will also be deleted .
-
-
-
-
+	set spark.databricks.delta.properties.defaults.enableChangeDataFeed = true;
 
 
 
@@ -421,46 +660,7 @@ dbutils.widgets.get('fruits_combobox')
 
 
 
-CDC vs CDF 
-	CDF is useful when only small fraction of data is changed in each batch
-	table_changes ( table_name, start_time [, end_time ] )
 
-	If you run above method using select , it returns below cols along with tables cols
-
-	_change_type STRING NOT NULL
-	Specifies the change: delete, insert, update_preimage, or update_postimage
-
-	_commit_version BIGINT NOT NULL
-	Specifies the commit version of the table associated with the change.
-
-	_commit_timestamp TIMESTAMP NOT NULL
-
-	CREATE TABLE myschema.t(c1 INT, c2 STRING) TBLPROPERTIES(delta.enableChangeDataFeed=true);
-	(spark.readStream
-	.option("readChangeFeed", "true")
-	.table("myDeltaTable")
-	)
-
-	-- providing only the startingVersion/timestamp
-	SELECT * FROM table_changes('tableName', 0)
-
-	-- database/schema names inside the string for table name, with backticks for escaping dots and special characters
-	SELECT * FROM table_changes('dbName.`dotted.tableName`', '2021-04-21 06:45:46' , '2021-05-21 12:00:00')
-
-	spark.read \
-	.option("readChangeFeed", "true") \
-	.option("startingVersion", 0) \
-	.option("endingVersion", 10) \
-	.table("myDeltaTable")
-
-
-	spark.read \
-	.option("readChangeFeed", "true") \
-	.option("startingTimestamp", '2021-04-21 05:45:46') \
-	.option("endingTimestamp", '2021-05-21 12:00:00') \
-	.table("myDeltaTable")
-
-	set spark.databricks.delta.properties.defaults.enableChangeDataFeed = true;
 
 
 

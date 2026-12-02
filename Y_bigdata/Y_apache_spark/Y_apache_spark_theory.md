@@ -54,8 +54,7 @@
                                     in memory in its own way irrespective of how it was stored in DISK
             
             WAY 2 :
-               INPUT PARTITIONING : Think of all the already partitioned data in HDFS as one single 
-                                    data set.
+               INPUT PARTITIONING : Think of all the already partitioned data in HDFS as one single data set.
                                     Spark data reader decides to read the DATASET while creating 
                                     the partitions in its own way into memory irrespective of how 
                                     it was partitioned in DISK
@@ -255,6 +254,12 @@ CATALYST, TUNGSTEN, AQE
    |   |   |   |-- Analyzed logical plan
    |   |   |   |-- Optimized logical plan
 
+
+-- SPARK SUBMIT
+   |-- YARN RESOURCE MANAGER : Receives a request from SPARK SUBMIT to start DRIVER and EXECUTOR
+   |   |-- APPLICATION MASTER CONTAINER
+   |   |   |-- DRIVER PROGRAM : Application master will start DRIVER in any WORKER NODES
+   |   |   |-- EXECUTOR PROGRAM : Driver will contact YARN resource manager for starting EXECUTORS
 ------------------------- SPARK UI --END ------------------------
 
 
@@ -288,11 +293,7 @@ LATERAL FLATTEN(input => items) f;
 
 ------------------------- SPARK RESOURCES question --Start -------------------------
 
--- SPARK SUBMIT
-   |-- YARN RESOURCE MANAGER : Receives a request from SPARK SUBMIT to start DRIVER and EXECUTOR
-   |   |-- APPLICATION MASTER CONTAINER
-   |   |   |-- DRIVER PROGRAM : Application master will start DRIVER in any WORKER NODES
-   |   |   |-- EXECUTOR PROGRAM : Driver will contact YARN resource manager for starting EXECUTORS
+
 
 1 TB file :
 
