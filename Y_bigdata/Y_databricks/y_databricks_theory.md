@@ -69,13 +69,13 @@
 			│   └── Workspace B
 			│       └── ...
 			│
-			└── UNITY CATALOG
+			└── UNITY CATALOG (Its a concept , not a physical thing)
 				│
-				├── METASTORE
+				├── METASTORE (logical, regional governance container , can only have one per region)
 				│   │
-				│   ├── CATALOG
+				│   ├── CATALOG ( like "catalog.schema.table" . DEV , QA , PROD kind of distinction happen at this level )
 				│   │   │
-				│   │   ├── SCHEMA
+				│   │   ├── SCHEMA (Usually medallion architecture happens here -> Bronze , silver , gold)
 				│   │   │   ├── Tables
 				│   │   │   │   ├── Managed Tables
 				│   │   │   │   ├── External Tables
@@ -370,6 +370,11 @@
 
 	SCD 1 and SCD 2 syntax :
 		dlt.apply_changes(target = "target_table_name" , Source = "source name" , keys = ["join cols"] , )
+
+
+
+
+
 	
 # DELTA SHARING :
 	Used to share Data between either DATABRICKS to DATABRICKS or DATABRICKS to OUTSIDE WORLD
@@ -585,6 +590,44 @@
 	.table("myDeltaTable")
 
 	set spark.databricks.delta.properties.defaults.enableChangeDataFeed = true;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
