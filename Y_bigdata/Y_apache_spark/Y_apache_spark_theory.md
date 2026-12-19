@@ -389,9 +389,12 @@ LATERAL FLATTEN(input => items) f;
 
 ------------------------- SPARK RESOURCES question --Start -------------------------
 
-
-
 1 TB file :
+
+Depends on file format (e.g., compressed Parquet vs. raw CSV), transformation complexity (simple filtering vs. heavy shuffles/joins), and SLA (target runtime)
+
+Lets say spark is reading each partition as 128 MB of size 
+and have 10% memroy over head for each executor not per vcpu
 
 ------------------------- SPARK RESOURCES question --End -------------------------
 
