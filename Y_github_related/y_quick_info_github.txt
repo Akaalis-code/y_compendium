@@ -38,8 +38,9 @@ GIT can be thought of as below :
   To have changes from 4 to 1 
   git pull
 
-git diffs
-
+2) To watch the differences and statuses 
+      > git diff 
+      > git log --oneline --graph --all -8     (To look at changes in raph form on terminal)
 
 ------ GIT controls from command prompt -- End ------------------------------
 
@@ -54,6 +55,33 @@ git diffs
 
    Rebase is used similar to git merge but the source branch will be removed after merge,
    by making target branch as the base for even source branch
+
+
+
+# git pull rebase vs merge                                                                                                                                                               
+
+      ● Both bring GitHub's new commits into your branch. They differ in how they combine them with your own commits.
+
+      Your current situation
+                  8b11a8a (yours)
+               /
+      A ── B ─┤
+               \
+                  627ab9c (GitHub's)
+
+      1) git pull --rebase moves your commits to the end
+            A ── B ── 627ab9c ── 8b11a8a'
+            - Your commit is replayed on top of GitHub's, as if you'd started your work later.
+            - It gets a new ID (8b11a8a'); its content is unchanged.
+            - History stays a straight line.
+      
+      2) git pull (merge) joins the two lines
+            A ── B ── 8b11a8a ──── M   ("Merge branch … of github.com/…")
+                  \               /
+                     627ab9c ──────
+            - Both commits keep their IDs.
+            - A new merge commit M ties them together.
+            - History shows exactly what happened in parallel.
 
 # Solve Pull issue : (Could be wrong study in detail later)
       There are two ways , You can either 
@@ -73,6 +101,8 @@ git diffs
             > git config pull.rebase true # rebase
             > git config pull.ff only # fast-forward only
       
+
+
 
 
 ------ GIT divergent branches issue -- end --------------------------------
