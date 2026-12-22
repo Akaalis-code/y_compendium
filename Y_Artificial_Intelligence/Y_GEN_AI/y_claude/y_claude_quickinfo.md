@@ -8,51 +8,47 @@
     Claude Plugins
     Claude Skills
 
+    Check what is firecrawl 
+    Claude desktop --> settings --> capabilities --> understand all the underlying options 
+    Social media carousel 
+
 # Claude Certifications
-    Claude Certified Associate — Foundations (CCAO-F)
-    Claude Certified Developer — Foundations (CCDV-F) :
+    Claude Certified Associate -- Foundations (CCAO-F)
+    Claude Certified Developer -- Foundations (CCDV-F) :
         - Capg Accpunt 
         - Order Id - 43FVX56Dy
-    Claude Certified Architect — Foundations (CCAR-F)
+    Claude Certified Architect -- Foundations (CCAR-F)
         - Order Id - 5E75Y2R3y
-    Claude Certified Architect — Professional (CCAR-P)
-
-# 2023 :
-    > Claude 1 Family : 100K token context window, larger than competitors at the time .
-
-    > Claude 2 Family : 200K token context window with improved coding and math skills .
-
-# 2024 : 
-    > Claude 3 Series : 3 tier naming convention
-            - Opus  : Top-tier reasoning and coding.
-            - Sonnet: Balanced speed and intelligence.
-            - Haiku : Fastest and most cost-effective for simple tasks.
-
-    > Claude 3.5 Series :
-            - 3.5 Sonnet famous for outperforming 3 OPUS
-            - 3.5 Sonnet has introduced "Computer Use",
-              allowing the AI to control a mouse and keyboard
-
-# 2025 :
-    > Claude 4 Family : 
-            - Claude 4 Opus and Sonnet were designed for deep agentic tasks, 
-              featuring native memory capabilities to manage long-running projects
-
-# 2026 :
-    > Claude MYTHOS : 
-            - RIP Software industry 
+    Claude Certified Developer -- Professional 
+    Claude Certified Architect -- Professional (CCAR-P)
 
 
+#  HISTORY OF CLAUDE :
+    ## 2023 :
+        > Claude 1 Family : 100K token context window, larger than competitors at the time .
+        > Claude 2 Family : 200K token context window with improved coding and math skills .
+
+    ## 2024 : 
+        > Claude 3 Series : 3 tier naming convention
+                - Opus  : Top-tier reasoning and coding.
+                - Sonnet: Balanced speed and intelligence.
+                - Haiku : Fastest and most cost-effective for simple tasks.
+
+        > Claude 3.5 Series :
+                - 3.5 Sonnet famous for outperforming 3 OPUS
+                - 3.5 Sonnet has introduced "Computer Use",
+                allowing the AI to control a mouse and keyboard
+
+    ## 2025 :
+        > Claude 4 Family : 
+                - Claude 4 Opus and Sonnet were designed for deep agentic tasks, 
+                featuring native memory capabilities to manage long-running projects
+
+    ## 2026 :
+        > Claude MYTHOS : 
+                - RIP Software industry 
 
 
-
-
-
-Check what is firecrawl 
-
-    Claude desktop --> settings --> capabilities --> understand all the underlying options 
-
-Social media carousel 
 
 When to use What :
 
@@ -101,3 +97,10 @@ Some Links :
         >/logout
         and enter into claude once again and do web authentication.
         >claude
+
+
+# Setup in UBUNTU 
+
+    curl -fsSL https://claude.ai/install.sh -o y_claude_code_install.sh
+    cat y_claude_code_install.sh        # review it
+    bash y_claude_code_install.sh       # run only if happy
