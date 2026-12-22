@@ -1,0 +1,290 @@
+=====================================================================================
+REBUILD PROMPT — "Map the Rich" (Streamlit app)
+Copy everything below the line into a coding assistant (e.g. Claude Code) in an empty
+folder. It describes the finished application in full, including the pitfalls that were
+discovered while building it, so it can be rebuilt in one pass.
+=====================================================================================
+
+Build a Python Streamlit web app called "Map the Rich" in a folder named
+`y_project_map_the_rich`. It maps the world's billionaires and the companies they own
+shares in, as an interactive street map (default) and as a force-directed network graph.
+Every connection must be PURELY FINANCIAL: an edge exists only when a person holds a
+disclosed shareholding in a company. No family, industry, country or name-similarity links.
+
+Work in a Python venv (`.venv`), install `streamlit pyvis requests pandas`, write a
+`requirements.txt` and a `README.md`. After building, run the app and verify it in a real
+(headless) browser — not just Streamlit's AppTest — including screenshots of the map.
+
+-------------------------------------------------------------------------------------
+1. FILES
+-------------------------------------------------------------------------------------
+- app.py            Streamlit UI, sidebar, tabs, network-graph rendering, glue code
+- fetch_data.py     Forbes billionaires + Forbes Global 2000 fetching and caching
+- geo.py            country data, company HQ lookup (Wikidata), city geocoding
+- company_match.py  link billionaire holdings to Global 2000 companies by name
+- graph_builder.py  companies-from-holdings, controllers, edge lists
+- leaflet_map.py    the Leaflet map page (one HTML template string + builder function)
+- data/             JSON caches (billionaires.json, companies.json, world.json,
+                    company_locations.json, place_locations.json)
+- `python fetch_data.py` refreshes both Forbes caches from the command line.
+
+-------------------------------------------------------------------------------------
+2. DATA SOURCES (all free, no API keys)
+-------------------------------------------------------------------------------------
+A) Billionaires — Forbes Real-Time Billionaires JSON:
+   GET https://www.forbes.com/forbesapi/person/rtb/0/position/true.json?limit=1000
+   (send a browser User-Agent). Path: personList.personsLists[].
+   Keep per person: id = uri, name = personName, rank, worth_b = finalWorth/1000,
+   source, industries, country = countryOfCitizenship, city, state (US only), selfMade,
+   image = person.squareImage, forbes_url = https://www.forbes.com/profile/{uri}/.
+   Holdings come from financialAssets[]: companyName, ticker (e.g. "TSLA-US",
+   "500325-IN"), numberOfShares, sharePrice, exerciseOptionPrice.
+   - sharePrice is ALREADY in USD (do not apply exchangeRate).
+   - value = max(sharePrice - exerciseOptionPrice(0 if absent), 0) * numberOfShares.
+   - Merge share classes of one company into one holding:
+       * alias map: GOOG-US -> GOOGL-US, BRK.A-US -> BRK.B-US
+       * "SYM.X-EXCH" (e.g. HOLM.A-SE / HOLM.B-SE) -> "SYM-EXCH"
+       * 5+ letter symbols ending A/B/K whose sibling class exists in the data
+         (LBTYA/LBTYK) -> drop the last letter. Keep 4-letter ones (HEIA-NL is not a class).
+       * strip "(Cl A)", "Class A", "Series A", "Shs -B-", "A shares" from names.
+       * holdings without a ticker are keyed by "name:<lowercased name>".
+   - Photos: convert protocol-relative URLs ("//specials-images...") to "https:" (they
+     fail inside a srcdoc iframe otherwise). Forbes uses a grey "F" placeholder image for
+     people without a photo: treat any imageserve id shared by more than one person as a
+     placeholder and drop it. (The imageExists flag is unreliable.)
+   Cache to data/billionaires.json with a version number; bump it when the schema changes.
+
+B) Top companies — Forbes Global 2000 JSON (try current year, then the previous two):
+   GET https://www.forbes.com/forbesapi/org/global2000/{year}/position/true.json?limit=2000
+   Path: organizationList.organizationsLists[]. Keep: rank, name (organizationName),
+   uri, country, state, city (HQ), industry, revenue/profits/assets/marketValue (/1000 ->
+   $B), employees, ceoName, webSite, forbes_url = https://www.forbes.com/companies/{uri}/.
+   Logo = image (http -> https) when imageExists, else Google favicon of the website
+   domain: https://www.google.com/s2/favicons?domain={domain}&sz=128.
+   Cache to data/companies.json (with year).
+
+C) Country data — Natural Earth 1:110m admin-0 GeoJSON (download once):
+   https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson
+   Keep only {iso: {name, lon=LABEL_X, lat=LABEL_Y, names=[NAME, NAME_LONG, ADMIN]}}.
+   Use ISO_A2_EH (ISO_A2 is "-99" for France/Norway). Add small places missing at 110m
+   (HK, SG, MC, LI, MO, BM, KY, VG, KN, BH, MT, GG, JE, IM, BB, BS, MU, AD, SM, CW) with
+   coordinates. Name aliases for Forbes country names: "Eswatini (Swaziland)"->SZ,
+   "St. Kitts and Nevis"->KN, "Czech Republic"->CZ, "South Korea"->KR, "Russia"->RU,
+   "United States"->US, "United Kingdom"->GB, "Hong Kong"->HK, "Macau"->MO, "Taiwan"->TW,
+   "Vietnam"->VN, "Turkey"->TR, "Guernsey"->GG, "Liechtenstein"->LI, "Monaco"->MC,
+   "Singapore"->SG. Cache to data/world.json.
+
+D) Company headquarters — Wikidata SPARQL (https://query.wikidata.org/sparql, polite UA):
+   For each ticker build symbol variants ("0700"/"700", "BRK.B"/"BRK-B"/"BRK B"), query in
+   batches of 60 with 4 parallel workers, 3 retries with backoff (Wikidata often returns
+   500/502). Never cache tickers from a failed batch (retry them next run). Query shape
+   (no label SERVICE — it is slow; use rdfs:label with an English FILTER):
+     ?st pq:P249 ?t . ?company p:P414 ?st . ?st ps:P414 ?ex .
+     ?ex wdt:P17 ?exc . ?exc wdt:P297 ?exiso .
+     OPTIONAL { ?company wdt:P159 ?hql . ?hql wdt:P17 ?hqc . ?hqc wdt:P297 ?hq .
+                OPTIONAL { ?hql wdt:P625 ?coord . }
+                OPTIONAL { ?hql wdt:P131 ?hqp . OPTIONAL { ?hqp wdt:P131 ?hqp2 . } } }
+     OPTIONAL { ?company wdt:P17 ?cc . ?cc wdt:P297 ?c . }
+     OPTIONAL { ?company rdfs:label ?label . FILTER(LANG(?label) = "en") }
+   Keep rows whose exchange country == ticker suffix (HK/MO listings may show exchange
+   country CN). Pick the candidate company with the closest label (difflib ratio, must be
+   >= 0.35, else fall back). Home country: if the HQ place or its parents is Hong Kong
+   (Q8646) / Macau (Q14773) -> HK / MO; otherwise vote: company P17 counts 2, each HQ
+   country counts 1 (handles Tencent's CN+KY+GB). Coordinates: first P625 of an HQ in the
+   chosen country. Fallback: country = ticker suffix, no coordinates.
+   Cache to data/company_locations.json: {ticker: {iso, lat, lon, source}}.
+
+E) Cities (people's homes AND company HQs) — geocoding, cached in
+   data/place_locations.json keyed "city|state|country":
+   1. Open-Meteo: https://geocoding-api.open-meteo.com/v1/search?name=<city>&count=10&language=en
+      Score candidates: log10(population+1) + 3 if country == citizenship/HQ country
+      + 5 if admin1 == US state. Accept a foreign best match only if the state matches,
+      it is a capital (feature_code PPLC, e.g. Monaco) or population >= 20,000.
+      4 parallel workers.
+   2. Fallback Nominatim (https://nominatim.openstreetmap.org/search, format=json,
+      limit=1, addressdetails=1, featureType=settlement, 1.1 s between requests):
+      try "city, state" (if a US state), then the city alone if importance >= 0.45
+      (people often live abroad: a British citizen in Gstaad), then "city, country".
+      featureType=settlement is essential — without it "Monaco, Greece" matched a shop.
+   Forbes "city" is where the person LIVES; their residence country = the geocoded
+   country, falling back to citizenship. Expect ~460/470 people cities and ~670/680 HQ
+   cities to resolve; unresolved ones sit near their country's label point.
+
+F) Extra logos for billionaire-held companies not in the Global 2000: if the ticker ends
+   in "-US", use https://companiesmarketcap.com/img/company-logos/64/{SYMBOL}.webp
+   (may 404 — the UI falls back to a green square).
+
+-------------------------------------------------------------------------------------
+3. GRAPH LOGIC (graph_builder.py, company_match.py)
+-------------------------------------------------------------------------------------
+- Build companies from holdings with value >= "minimum stake" (sidebar). Each company:
+  id, name, ticker, iso, iso_source, lat, lon, total_b, holders [(person_id, value)].
+- Controller = top holder only if their stake >= 2x the runner-up (DOMINANCE = 2.0),
+  else None (co-founders/siblings with equal stakes are co-owners).
+- Investor -> Company edges: one per stake; optional filter "companies with at least N
+  billionaire investors" (default 1 = full portfolios).
+- Investor -> Person edges: A -> B when A holds shares in a company B controls; merge
+  multiple companies per pair (sum values, list "Company ($x.xxB)").
+- cross_border = investor's residence country != company country (or != B's country).
+- Global 2000 matching: normalize names (NFKD strip accents — "Moët" must match "Moet";
+  drop parentheses; & -> and; remove legal/class words: inc, corp, co, ltd, plc, sa, ag,
+  nv, se, spa, ab, asa, oyj, kgaa, bhd, tbk, pt, pcl, sab, cv, de, the, class, adr, ads,
+  sponsored, common, stock, shs, holdings, holding, group, intl, international, llc, lp,
+  a, b, c, h ...). Exact normalized match, else difflib close match (cutoff 0.9); the
+  country must agree when both are known; prefer the best-ranked. Cache with
+  st.cache_data. A matched company takes the Forbes HQ city coordinates, Forbes country
+  (iso_source "forbes"), logo, rank and financials.
+- "Top companies without billionaire stakes" = Global 2000 top-N not drawn as a held
+  company; shown on the map only, with no edges, at their HQ.
+
+-------------------------------------------------------------------------------------
+4. STREAMLIT UI (app.py)
+-------------------------------------------------------------------------------------
+st.set_page_config(page_title="Map the Rich", page_icon="💰", layout="wide").
+Sidebar (in this order):
+  - title "💰 Map the Rich"
+  - slider "How many billionaires (top N)" 25–1000, default 1000, step 25
+  - slider "How many top companies (Forbes Global 2000)" 0–2000, default 1000, step 100
+  - button "🔄 Refresh live data from Forbes" (clears caches, refetches both lists)
+  - radio "Graph type": "Investor → Company" | "Investor → Person (A owns shares in a
+    company B controls)"
+  - select_slider "Minimum stake size" [0, 10M, 50M, 100M, 250M, 500M, 1B, 5B], default $100M
+  - (company mode) slider "Only companies with at least N billionaire investors" 1–5, default 1
+  - multiselects "Filter countries", "Filter industries"
+  - radio "Layout": "🗺️ Street map" (default) | "🕸️ Free network"
+  - (network) checkbox "Physics simulation" (default on)
+  - (map, top_n>0) checkbox "Show top companies without billionaire stakes" (default on)
+Use st.cache_data for every fetch/lookup (with spinners explaining first-run waits).
+
+Main area = FULL SCREEN graph:
+  - CSS: .block-container / .stMainBlockContainer padding 3.2rem 1.2rem 0.4rem, max-width
+    100%; [data-testid="stTabs"] iframe { height: calc(100vh - 12rem) !important;
+    min-height: 420px; } so the page never scrolls (verify scrollHeight == viewport).
+  - A collapsed st.expander summary bar whose label carries the key numbers:
+    "📊 **Map the Rich** · N investors · N companies · N links · \$NB cross-border (P%)"
+    (escape $ for Streamlit markdown). Inside: data source caption with fetch time,
+    4 metrics (Investors, Companies, Investment links, Cross-border stake value with
+    "% of $total" delta, delta_color="off"), and the legend text for the current layout.
+  - Tabs: "🕸️ Graph", "📋 Stakes", "🏢 Companies", "👤 Person".
+    * Graph: st.iframe(html) (NOT components.html, which is deprecated).
+    * Stakes: dataframe — Investor, Investor lives in, Company, Company country,
+      Cross-border, Ticker, Stake ($B), Controlling billionaire (or "— (co-owned)"),
+      Billionaire investors; width="stretch" (not use_container_width).
+    * Companies: top-N Global 2000 table — Logo (ImageColumn), Rank, Company, Country, HQ,
+      Industry, Market value, Revenue, Profit, Assets, Employees, CEO, Billionaire stakes
+      ($B), Billionaire investors (top 5 names), Profile (LinkColumn "Forbes").
+    * Person: selectbox; photo, "#rank name — \$worth", source, citizenship, lives in,
+      Forbes link; table of disclosed stakes; two lists: "Invests in companies controlled
+      by" and "Billionaires invested in their companies" (escape $ in markdown).
+
+-------------------------------------------------------------------------------------
+5. STREET MAP (leaflet_map.py) — Leaflet 1.9.4 from unpkg, in an st.iframe
+-------------------------------------------------------------------------------------
+- Base layers with a layer switcher (top-right): "Esri Streets" (DEFAULT,
+  https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}),
+  "OpenStreetMap" (https://tile.openstreetmap.org/{z}/{x}/{y}.png), "Esri Satellite"
+  (World_Imagery). Do NOT use CARTO basemaps — they now require an API key and render
+  "API KEY REQUIRED" tiles. Include attributions. minZoom 2, worldCopyJump, zoomSnap 0.5;
+  fitBounds on load (maxZoom 6).
+- Node positions: people at their geocoded home city, companies at HQ coordinates
+  (Forbes HQ city if matched, else Wikidata, else near the country label point marked
+  "approximate position"). Nodes sharing a spot are fanned out in a golden-angle
+  sunflower spiral: 0.04° steps for precise points, 0.35° for country fallbacks
+  (longitude step divided by cos(latitude)).
+- Markers are L.divIcon:
+  * person: circular photo (border #4263eb), initials SVG avatar as fallback (via an
+    onerror handler that looks the node up by index — no inline ids).
+    size = 1.75 * (24 + 28 * sqrt(worth / max_worth)) px.
+  * company: logo image (white bg, object-fit contain, green #2f9e44 border, rounded 22%),
+    falling back to a green square on error. Held company size =
+    1.75 * (12 + 10 * sqrt(total_held / max)); unheld top company size =
+    1.75 * (10 + 8 * sqrt(market_value / max)).
+  * marker scale by zoom: k = clamp((z + 2) / 6, 0.6, 1.7); rebuild icons on zoomend.
+- Name labels under markers: people from zoom >= 5, companies from zoom >= 8; font
+  sizes person min(34, 22 + 1.2z)px, company min(28, 16 + 1.2z)px (CSS variables), white
+  text-shadow halo. Label decluttering on moveend/zoomend: place biggest first (pinned
+  node + neighbours, then people, then by size), hide any label whose rectangle overlaps
+  one already placed. The hide rule MUST be `display: none !important` (otherwise the
+  more specific "show labels" rule wins).
+- Edges: curved quadratic arcs (24 points, control point offset 0.2 sideways) drawn on
+  L.canvas({tolerance: 6}) so thin lines are hoverable. Cross-border #ae3ec9 opacity 0.6,
+  domestic #868e96 opacity 0.35; weight = (1 + 2.5*log10(1 + value*10)) * 0.5 (cross)
+  or * 0.4 (domestic). Hover a line: darker colour, +3 px, opacity 1, bringToFront,
+  sticky tooltip. Hover a node: highlight its edges, dim all other edges (opacity .05)
+  and non-neighbour markers (opacity .18), orange ring on the node. Click a node to pin
+  the highlight; click the map to clear.
+- Search box (top-left, 28px font, 520px wide, datalist autocomplete): Enter flies to the
+  best match (exact, then prefix, then substring, case-insensitive) at zoom >= 9, pins
+  its highlight and opens its tooltip; Enter again cycles matches ("Name (2/7, Enter for
+  next)"); for people in the data but not drawn, say "X isn't in this graph (no stakes
+  above the minimum, or filtered out)", else "No match". The search box fades (opacity
+  .12) while a tooltip is open (Leaflet panes cannot be raised above it), unless typing.
+- Legend (bottom-left), starts COLLAPSED as "Legend ▸", click to expand: cross-border
+  line, domestic line, "◉ person (home city) ▢ company logo (HQ)", "hover = details ·
+  click = pin highlight". 24px text.
+- Futuristic HUD tooltips (load Google Fonts Orbitron 600/700 + Rajdhani 500/600/700):
+  dark glass panel (linear-gradient rgba(8,16,36,.94) -> rgba(20,12,46,.94)), 1px cyan
+  border rgba(0,229,255,.55), radius 12px, cyan outer glow + purple inset glow,
+  backdrop blur, 24px Rajdhani text, max-width 720px, tooltip arrows recoloured cyan.
+  A JS hud(text, image, isLogo) turns plain-text tips into markup (escape everything):
+  * optional first line starting "🌐" -> magenta glowing pill badge "CROSS-BORDER"
+  * next line -> header: photo (round, cyan ring) or logo (rounded square) + title in
+    uppercase Orbitron cyan with glow, cyan->magenta gradient underline
+  * "Key: value" lines -> rows (key small muted uppercase #7f93b8, value white)
+  * "Heading:" lines -> magenta uppercase section titles
+  * indented lines -> list items with a cyan "▸"
+  * every $amount (regex \$[\d,.]+[BMK]?) -> bold neon green #5cffb0 with glow
+  Tip texts (built in Python):
+  * person: "Name\n#rank · $X.XB net worth\nCitizenship: …\nTop public stakes:\n  Co [ISO]: $…\nLives in: place"
+  * company: "Name (TICKER)\nHQ: country · source note\nForbes Global 2000 #r · industry\n
+    Market value $… · revenue $… · profit $…\nCEO: …\nBillionaire-held: $…\nHolders:\n  …"
+  * edge: "🌐 CROSS-BORDER\nInvestor → Company\nStake: $…\nInvestor: name · lives in X\nCompany: name · Y"
+    (person mode: "Total stake:", "Controller:", "Companies:" list)
+  PYTHON GOTCHA: the HTML/JS template is a normal Python string — write JS "\\n" and
+  regex escapes as "\\$", "\\d", "\\s" in the Python source, or the JS breaks
+  ("Invalid or unexpected token") / Python warns. Embed JSON with
+  json.dumps(...).replace("</", "<\\/").
+
+-------------------------------------------------------------------------------------
+6. FREE NETWORK LAYOUT (pyvis, app.py)
+-------------------------------------------------------------------------------------
+- Network(height="calc(100vh - 30px)", width="100%", directed=True,
+  cdn_resources="remote"). People = circularImage photos (border #4263eb),
+  size 1.75*(22 + 40*sqrt(worth/max)), font 36px. Companies = logo shape="image" with
+  white background + green border (brokenImage = green-square SVG data URI), else green
+  squares; size 1.75*(5 + 10*sqrt(total/max)) (x1.6 when a logo), font 22px.
+- Company-mode edges: orange #e8590c controlling stake, blue #1c7ed6 other stake, width
+  0.6*edge_width, length 45 if the company has one holder else 150 (people become hubs
+  with their companies around them). Person-mode edges blue, full edge_width.
+- Physics: force_atlas_2based(gravity=-60, central_gravity=0.01, spring_length=100,
+  spring_strength=0.1, damping=0.5, overlap=0.5) and stabilization.iterations = 150
+  (otherwise pyvis's loading bar never clears for ~1500 nodes). Do NOT give people extra
+  mass (it pushes them to the edge).
+- Inject scripts before </body>, each wrapped in an IIFE (pyvis already defines globals
+  like `allNodes`; redeclaring them silently kills your script):
+  * freeze on hover: interaction.hover=true; hoverNode/hoverEdge -> physics off,
+    blurNode/blurEdge -> physics on (only when physics is enabled)
+  * the same search box/behaviour as the map (network.focus(id, {scale: 1.3, locked:
+    true, animation}), selectNodes; dragStart releases the lock)
+  * vis tooltip CSS in the same HUD style (Rajdhani 24px, Orbitron cyan first line).
+
+-------------------------------------------------------------------------------------
+7. VERIFY BEFORE FINISHING
+-------------------------------------------------------------------------------------
+- AppTest: all 4 combinations (map/network x company/person) run with no exceptions.
+- Headless Chrome via Playwright (install it in a scratch venv, not the project venv):
+  map loads with no page errors; ~2,200+ markers at defaults; logos and photos load;
+  hovering a cross-border line highlights it and shows the HUD tooltip; search flies to
+  "Larry Ellison" (Manalapan, Florida); labels don't overlap in Europe/New York; the page
+  fits the viewport with no scrolling at 1500x950 and 1920x1080; the network view's
+  loading bar disappears. When computing mouse coordinates inside the iframe, add the
+  map/canvas element's offset; wrap evaluate() calls that return Leaflet objects in
+  `void`. Restart the Streamlit server after editing imported modules (it does not
+  reliably hot-reload them).
+- Expected sanity results: Larry Ellison -> Tesla/SpaceX/Oracle; Thiel & Alwaleed ->
+  SpaceX; Doerr -> Amazon; Brin/Page co-owners (no controller); ~79 people live outside
+  their citizenship country (Dubai, Singapore, London, Monaco, Swiss resorts);
+  Alibaba/Coupang/BioNTech placed in CN/KR/DE despite US listings.
+
+Document data sources, caches, limitations (only Forbes-disclosed holdings; Wikidata can
+give legal-registration countries; free tile/API terms) in README.md.
