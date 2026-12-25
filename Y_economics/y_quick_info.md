@@ -19,6 +19,25 @@ Black-Scholes / Merton Equation
 
 JIM SIMONS - one of the greatest hedge fund managers 
 
+---------------------- Health Insurence -- Start -------------------------------------------------------------------------
+- Never get the bill in the name of "Non settlement advance" , the insurence company will reject these bills.
+- Never go for COPAY companies .
+- For insurence money reimbursemnt , it was suggested by documents receiving person in medi assist to give 
+  salary account rather than savings account ( Not sure about the reason , but have to enquire about this later).
+
+
+
+---------------------- Health Insurence -- End -------------------------------------------------------------------------
+
+---------------------- Company shift info -- Start -------------------------------------------------------------------------
+# EPFO :
+    Establishment ID 
+    Member ID :
+
+    Types of companies in context of EPFO :
+        Exempted - that is companies who have their own EPFO trust 
+        Un exempted - 
+---------------------- Company shift info -- End -------------------------------------------------------------------------
 
 ---------------------- Stock market -- Start -------------------------------------------------------------------------
 --- Trading Applications -- start ---

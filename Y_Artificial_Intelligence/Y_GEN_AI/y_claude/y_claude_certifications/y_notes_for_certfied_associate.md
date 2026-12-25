@@ -18,7 +18,7 @@
             -- Memory Persists continuity:
                     - What the user has already done until now , relevant facts 
                       carry forward across sessions without re-entry.
-            -- Skills define procedures:
+            -- Skills define repeatable procedures:
                     - How the specific tasks should be executed consistently everytime.
                     - Skills live at Account level , not at any project level.
                     - Skills reduce variance , but they donot completely eliminate it.
@@ -42,7 +42,8 @@
             Claude SONNET :
                 Most professional drafting ,synthesis and analysis.
             Claude OPUS : 
-                Complex judgment , High stakes output , ambiguous or multi layered inputs
+                Complex judgment , High stakes output , ambiguous or multi layered inputs,
+                where quality outranks speed.
             Claude Fable :
                 This was a very high end model called MYTHOS added with guardrails relesased to public.
                 As of DEC 2026 we need to buy credits seperate from already existing subscripion .
@@ -58,6 +59,9 @@
             -- Summarize previous session 
             -- Persist in memory 
             ? Later Study completely about claude code and UI `s memory management in complete.
+
+
+    ## Summary of above 4 :
 
 # Usage credits :
     - Claude uses two time based windows to keep track of usage credits,
