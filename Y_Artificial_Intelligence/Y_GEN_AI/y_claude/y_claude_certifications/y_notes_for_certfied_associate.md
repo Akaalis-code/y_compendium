@@ -1,7 +1,7 @@
 # Some Vocabulary / Glossary / Corpus :
     - Knowledge base 
     - Context
-    
+
 # 4 Points for quality ceiling for claude Session  :
     1) Entry point 
         - Chat (Once off quick requirement)
@@ -35,8 +35,39 @@
 
     3) Model selection (Determines how well claude does it and at what cost and speed)
         - Right model selection helps to strike a balance by avoiding both 
-          "Over engineering routine work" and "Under resourcing high stake work".
+          "Over engineering of routine work" and "Under resourcing the high stake work".
+        - Available models as of 2026 DEC 
+            Claude HAIKU :
+                Routine, structured extraction or classification at volume
+            Claude SONNET :
+                Most professional drafting ,synthesis and analysis.
+            Claude OPUS : 
+                Complex judgment , High stakes output , ambiguous or multi layered inputs
+            Claude Fable :
+                This was a very high end model called MYTHOS added with guardrails relesased to public.
+                As of DEC 2026 we need to buy credits seperate from already existing subscripion .
+            Claude Mythos :
+                This is the very high end model which is only available for certain selected organizations.
 
-    4) Context managemnet 
+    4) Context managemnet (Above 3 determines where what how , This detrmines HOW LONG it can do well)
+        - Every claude conversation has a finite working memory budget.
+        - That budget runs down as the conversation grows 
+        - Deliberate context mangement keeps session coherent through long and complex work .
+        - 3 things you can do when responses get degraded or deviated.
+            -- Start new session 
+            -- Summarize previous session 
+            -- Persist in memory 
+            ? Later Study completely about claude code and UI `s memory management in complete.
 
+# Usage credits :
+    - Claude uses two time based windows to keep track of usage credits,
+      One is weekly usage limit and another is 5 hourly limit .
+    Q)Generally my assumption was weekly limit should be an accumulation of all 5 hourly limits .
+      For example if we have a limit "X credits" per 5 hours ,
+      Then for a week the usage limit should be {[(24 hours * 7 days) / (5 hours)] * [x credits]},
+      i.e. if 5 hours has X credits then a week should have 33.6 X .
+    A)To clear the confusion original budget or limit is weekly one (usuall less than 33.6 X),
+      this 5 hour session limit  X is how fast and in how frequent sessions you use it up .
+      For an analogy ,It's like a bank credit card that lets you withdraw $500 a day,
+      that doesn't mean you have $15,000 in credit limit per month .
 

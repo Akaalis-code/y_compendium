@@ -67,6 +67,12 @@ When to use What :
         -For simple questions and quick discussions
         -High-volume or cost-sensitive building with the API
 
+    Claude Fable :
+        This was a very high end model called MYTHOS added with guardrails relesased to public.
+        As of DEC 2026 we need to buy credits seperate from already existing subscripion .
+        
+    Claude Mythos :
+        This is the very high end model which is only available for certain selected organizations.
 
 Some Links :
     https://claude.ai/new
