@@ -112,6 +112,11 @@ US "remittance tax" as of 20 th may 2025:
 
 ---------------------- Real estate -- end -------------------------------------------------------------------------
 
+Personal  -  230000
+Car loan  -  700000
+Home loan - 1430000
+LIC(sai)  -  109000
+LIC father-   12000
 
 
 

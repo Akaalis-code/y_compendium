@@ -1,6 +1,7 @@
 # Some Vocabulary / Glossary / Corpus :
     - Knowledge base 
     - Context
+    - AI Fluency framework
 
 # 4 Points for quality ceiling for claude Session  :
     1) Entry point 
@@ -74,4 +75,21 @@
       this 5 hour session limit  X is how fast and in how frequent sessions you use it up .
       For an analogy ,It's like a bank credit card that lets you withdraw $500 a day,
       that doesn't mean you have $15,000 in credit limit per month .
+
+# Prompting and Task execution : 
+    - Learn the five components 
+        -- Role 
+        -- Context 
+        -- Tasks
+        -- 
+        -- Output format
+    - Learn to decompose complex work
+    - Learn to iterate on the component that failed.
+    - Learn to match strategy to task type
+
+
+
+
+
+
 
