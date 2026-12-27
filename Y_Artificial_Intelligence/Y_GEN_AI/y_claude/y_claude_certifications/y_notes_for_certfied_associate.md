@@ -78,11 +78,21 @@
 
 # Prompting and Task execution : 
     - Learn the five components 
-        -- Role 
-        -- Context 
-        -- Tasks
-        -- 
-        -- Output format
+        -- Role :
+            Who you want claude to be for this task .
+            For example a financial analyst , editor , policy reviewer.
+            It awnsers with the Vocabulary , depth and assumptions that role would have had.
+        -- Context :
+            The background , audience , situation , prior decisions , source material that claude 
+            wouldnt have known unless you provide it .
+        -- Task :
+            Any work that claude has to do like summarize , compare , draft or 
+            any other work stated unambiguously.
+        -- Constraints :
+            The boundaries , what to include and exclude , what to avoid al together .
+            Constraints are how you keep output usable without heavy editing .
+        -- Output format :
+            The shape of the result , may it be table , JSON , list , EMAIl draft .
     - Learn to decompose complex work
     - Learn to iterate on the component that failed.
     - Learn to match strategy to task type
