@@ -93,10 +93,14 @@
             Constraints are how you keep output usable without heavy editing .
         -- Output format :
             The shape of the result , may it be table , JSON , list , EMAIl draft .
-    - Learn to decompose complex work
+    - Learn to decompose complex work :
+        The first response may not be exactly what you need ,
+        the trick is not rewriting the entire prompt once again but observing what
+        felt short and iteratively prompting for it .   
     - Learn to iterate on the component that failed.
     - Learn to match strategy to task type
 
+    ?? Study and revisit about (Prompts and Task Execution -->> Checkpoint: diagnose the prompts)
 
 
 
