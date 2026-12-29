@@ -3,7 +3,7 @@
     - Context
     - AI Fluency framework
 
-# 4 Points for quality ceiling for claude Session  :
+# 4 Points for quality ceiling for claude Session  : (Module 1)
     1) Entry point 
         - Chat (Once off quick requirement)
         - Project (Recurring work with stable context requirement) :
@@ -76,8 +76,8 @@
       For an analogy ,It's like a bank credit card that lets you withdraw $500 a day,
       that doesn't mean you have $15,000 in credit limit per month .
 
-# Prompting and Task execution : 
-    - Learn the five components 
+# Prompting and Task execution : (Module 2)
+    - Learn the five components
         -- Role :
             Who you want claude to be for this task .
             For example a financial analyst , editor , policy reviewer.
@@ -103,7 +103,13 @@
     ?? Study and revisit about (Prompts and Task Execution -->> Checkpoint: diagnose the prompts)
 
 
-
+# Evaluating and validating claudes output : (Module 3)
+    - Output which was confidently given by AI could be either hallucinated or fabricated .
+      SO its important to furher do checks and verifications before trusting the output .
+        -- Discernment  : Is the skill of critically evaluating the output against 
+                          requirements , sources and standards.
+        -- Diligence    : Is deciding when the verification is require and taking 
+                          responsibility for the result.   
 
 
 
