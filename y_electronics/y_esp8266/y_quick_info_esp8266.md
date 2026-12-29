@@ -1,4 +1,4 @@
-ESP8266 is a "EMBEDDED SYSTEM" , meaning its a combnation of microprocessor and RAM which has specific purpose , rather than
+ESP8266 is a "EMBEDDED SYSTEM" , meaning its a combination of microprocessor and RAM which has specific purpose , rather than
 general purpose like general USER COMPUTERS 
 
 --------- RESUME WORK INFO-- Start ----------------------------------------------------
