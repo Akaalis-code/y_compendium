@@ -332,7 +332,22 @@
 		1) Catalog will show tables present in all schemas except hive metastore
 		2) DBFS file browser will show "hive metastore tables" but not normal catalog schema tables
 
+# Streaming Tables info :
+	- 3 ways for STREAMING functionality provided by data bricks :
+		-- Standard spark structured streaming :
+			: This is through pyspark "readstream" and "writestream".
+			: Usually I expect to have every pyspark to have 
+			  equivalent spark sql code which should work exactly same.
+			: But for streaming , the working is not completely similar , but has slight difference.
+			: Thats why the equivalent spark sql has been made with seperate heading below.
+		-- Databricks SQL streaming tables :
+			: This method is through spark sql.
+			: This streaming will be handled by lightweight background pipelines 
+			  managed internally by dtabricks.
+			: The check points and refresh schedules are managed under the hood by DBKS.
+		-- DLT (Lakeflow declarative pipelines):
 
+		?? Need to check later if thee is any commonality that I am accidentaly missing here above.
 
 # DELTA LIVE TABLES :
 	Its a framework that works as a ready made solution for most of the ETL related work .
